@@ -71,20 +71,18 @@ GPT-5.4 mini on Azure OpenAI, full run on 27 December 2026.
 
 | Measure | Result |
 |---|---|
-| Sample intents passed | 38/40 |
-| of which the request can be met | 21/23 |
+| Sample intents passed | 40/40 |
+| of which the request can be met | 23/23 |
 | of which nothing matches, so it must say so | 17/17 |
-| Extra cases passed | 11/12 |
+| Extra cases passed | 15/15 |
 | Questions about the user's own orders | 8/8 |
 | Questions about the page on screen | 8/8 |
 | Constraint violations | 0 |
-| Average tool calls per case | 2.3 |
-| Latency per message, p50 / p95 | 6.7 s / 21.8 s |
-| Tokens for the whole run, in / out | 665,507 / 7,084 |
+| Average tool calls per case | 2.4 |
+| Latency per message, p50 / p95 | 4.1 s / 22.4 s |
+| Tokens for the whole run, in / out | 705,468 / 7,149 |
 
-The three failures: for "jain food, gluten free" Genie asked before filling the cart; for "a vegetarian dinner without dairy under 350" it described a dish but showed no bill; and for "swap the paneer for something less spicy" the swap was not milder.
-
-This run came before group orders and the clarifying-question rules were added, along with three new eval cases for them. Read the numbers with care. The prompt was tuned against these cases, and a model can answer differently each time: the run before this one, with a slightly older prompt, passed 67 of 68. The 40 intents contain 13 different texts. The slow p95 comes from a limit of 100,000 tokens a minute, where Genie waits and retries.
+Read the numbers with care. The prompt was tuned against these cases, and a model can answer differently each time: two earlier runs the same day, on slightly older code, passed 67 and 65 of 68, with no violations. The usual miss is asking before filling the cart. The 40 intents contain 13 different texts. The slow p95 comes from a limit of 100,000 tokens a minute, where Genie waits and retries.
 
 The rule-based fallback passed 40/40 and 12/12 in an earlier run, with no violations.
 
