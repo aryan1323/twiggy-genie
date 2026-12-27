@@ -1,0 +1,7 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: twiggy, POSTGRES_DB: twiggy, POSTGRES_HOST_AUTH_METHOD: trust }
+    ports: ["127.0.0.1:5544:5432"]
+    volumes: ["twiggy-data:/var/lib/postgresql/data"]
+volumes: { twiggy-data: {} }
