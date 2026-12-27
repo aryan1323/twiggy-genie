@@ -2,7 +2,7 @@
 
 Order food by asking for it. Twiggy is a small food delivery backend, an MCP server any assistant can use, and Genie, a web chat built on the same MCP tools.
 
-**Live URL:** _add after deploying_
+**Live URL:** https://twiggy.201-18-196-167.sslip.io (MCP server: `https://twiggy.201-18-196-167.sslip.io/mcp`)
 
 ## Run it
 
