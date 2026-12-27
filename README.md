@@ -4,7 +4,7 @@ Order food by asking for it. Twiggy is a small food delivery backend, an MCP ser
 
 **Live URL:** https://twiggy.aryanpeddamaru.me (MCP server: `https://twiggy.aryanpeddamaru.me/mcp`)
 
-## Run it
+## Setup
 
 Needs Node 22 and Postgres 16 or newer.
 
@@ -20,6 +20,41 @@ Open http://localhost:3100. The first start creates the tables and loads 120 res
 Genie needs a model. In `.env.local`, set `ANTHROPIC_API_KEY` for Claude (Haiku 5.5 with medium effort unless you change `ANTHROPIC_MODEL` or `ANTHROPIC_EFFORT`), or the four `AZURE_OPENAI_*` values, or `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` for any OpenAI-compatible API with tool calling (Gemini, Groq, OpenRouter). Check it with `npm run llm:check`, then restart. Without a model, or while it is down, a small rule-based agent answers and the page says so.
 
 On every message Genie is given your profile, cart, favourites, usual order, spending and latest eight orders, and can look up older ones. Your email address is never sent to the model.
+
+## Test logins
+
+These work on the live site, and on your own copy when `DEMO_LOGINS=true` (set in `.env.example`). The password for all four is `Twiggy-demo-2026`.
+
+| Email | Diet | Allergic to | City | Usual budget |
+|---|---|---|---|---|
+| `veg@twiggy.example` | Vegetarian | Peanut | Bengaluru | ₹500 |
+| `jain@twiggy.example` | Jain | None | Mumbai | ₹400 |
+| `egg@twiggy.example` | Eggetarian | Dairy | Delhi | ₹500 |
+| `nonveg@twiggy.example` | Non-vegetarian | Shellfish | Chennai | ₹2,500 |
+
+Everyone shares these accounts, so don't type anything private. Their password can't be changed and they can't be deleted. Food rules go back to the table above when the server restarts. For an account of your own, sign up; no email is sent.
+
+## Feature status
+
+| Feature | Status | Notes |
+|---|---|---|
+| Accounts and profile | Done | Sign-up, login, addresses, diet, allergens, budget. Each user sees only their own data |
+| Commerce API | Done | Search, menus, carts, order stages, cancelling, ratings |
+| MCP server | Done | Streamable HTTP at `/mcp`, one bearer token per user. Checked with the MCP SDK client and Claude Code; the Cursor and Claude Desktop apps have not been tried |
+| Genie | Done | Uses the same MCP tools, handles edits, asks when a request is unclear, and orders only after a plain yes |
+| Guardrails in code | Done | Allergens, diet, closed restaurants, confirmation ids, second confirmation above ₹2,000, untrusted restaurant text. Going over the usual budget is a warning, not a block |
+| Evals | Done | 71 of 71 on the latest run; see the caveats under [Eval results](#eval-results) |
+| Streaming replies and visible tool steps | Done | |
+| "My usual" | Done | |
+| Live order tracking | Done | Pushed to the page |
+| Voice | Partly tested | Needs Chrome or Edge. Not yet tried with a real microphone |
+| Hinglish | Done | |
+| Group orders by shared link | Done | |
+| Time-of-day suggestions | Done | |
+| Weather suggestions | Not built | |
+| Online payment | Not built | Pay on delivery only |
+| Claude as Genie's model | Untested with a real key | The code is written and unit tested. The live site uses GPT-5.4 mini |
+| Database backups | Not set up | |
 
 ## Get a test token
 
@@ -124,3 +159,21 @@ There is no online payment: orders are pay on delivery. The dataset has no photo
 One container and one Postgres. Build the `Dockerfile` on an always-on host that restarts on failure, and set `DATABASE_URL` (a Neon URL works) and the `ANTHROPIC_*`, `AZURE_OPENAI_*` or `LLM_*` values. Use `/healthz` for liveness and `/readyz` for readiness. Run **one** instance: live updates, rate limits and the one-message-at-a-time lock are held in memory.
 
 On Railway, `railway.json` sets the build and health check. Create a project from this repository, add a Postgres database, set `DATABASE_URL` to `${{Postgres.DATABASE_URL}}` on the app, add the model's variables, and generate a domain.
+
+## AI usage log
+
+This project was built with a lot of AI help.
+
+| Tool | Used for |
+|---|---|
+| Claude Code (Anthropic) | Architecture plan, most of the code, the tests and evals, debugging, deployment and these documents |
+| GPT-5.4 mini (Azure OpenAI) | The model behind Genie on the live site, and in the eval results above |
+
+**Decided by a person:** the single-instance design, durable transactions, the page-aware chat, which bonus features to build, the look of the site through several rounds of feedback, and where it is hosted.
+
+**How the AI's work was checked:** automated tests on real Postgres, browser tests of every feature, the eval suite, ordering tasks with traps run against the MCP server, and trying the site by hand.
+
+**Mistakes found and fixed on the way:**
+- The chat crashed on a plain `http` network address, because it used a browser feature that only exists on `https`.
+- Genie treated the usual budget as a hard limit and refused a larger order. It now uses a limit only if the user states one.
+- Genie filled the cart too early on vague requests. Code now makes it ask first.

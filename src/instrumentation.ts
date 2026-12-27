@@ -6,6 +6,7 @@ export async function register() {
   const { startSimulator } = await import("./simulator");
   const c = container();
   await migrate(c.db);
+  if (process.env.DEMO_LOGINS === "true") await c.accounts.seedDemo();
   const g = globalThis as { __twiggySim?: () => void };
   g.__twiggySim?.();
   g.__twiggySim = startSimulator(c);

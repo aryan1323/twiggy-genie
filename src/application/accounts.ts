@@ -6,6 +6,7 @@ import { DIETS, DomainError, type Allergen } from "@/domain/types";
 import { hashPassword, newToken, sha256, verifyPassword } from "@/infrastructure/crypto";
 import type { Database } from "@/infrastructure/db";
 import { profileRepo } from "@/infrastructure/repositories";
+import { DEMO_PASSWORD, DEMO_USERS, isDemo } from "./demo";
 
 const diet = z.string().transform((s) => s.trim().toLowerCase().replace(/[\s_-]/g, ""))
   .transform((s) => ({ vegetarian: "veg", nonvegetarian: "nonveg", egg: "eggetarian" })[s] ?? s).pipe(z.enum(DIETS));
@@ -69,6 +70,19 @@ export class Accounts {
     const id = await this.create({ email: input.email, name: input.name, hash: await hashPassword(input.password) }, input);
     return this.issueToken(id, "session");
   }
+  /** Creates the public test logins, and puts back any food rules a visitor changed. */
+  async seedDemo() {
+    for (const { email, name, ...rules } of DEMO_USERS) {
+      const p = { ...rules, address: `City centre, ${rules.city}` };
+      const [u] = await this.db.query("SELECT id FROM users WHERE email=$1", [email]);
+      if (u) await this.updateProfile(u.id, p); else await this.create({ email, name, hash: await hashPassword(DEMO_PASSWORD) }, p);
+    }
+  }
+  /** Anyone can use these logins, so nobody may lock the others out. */
+  private async notDemo(userId: string) {
+    const [u] = await this.db.query("SELECT email FROM users WHERE id=$1", [userId]);
+    if (u && isDemo(u.email)) throw new DomainError("INVALID_INPUT", "This is a shared test login, so its password and account can't be changed.");
+  }
   async login(email: string, password: string) {
     const [u] = await this.db.query("SELECT id,password_hash FROM users WHERE email=$1", [email.trim().toLowerCase()]);
     if (!(await verifyPassword(password, u?.password_hash ?? null))) return null;
@@ -111,6 +125,7 @@ export class Accounts {
   }
   /** Signs out every other browser. Connected assistants keep working; they are managed separately. */
   async changePassword(userId: string, current: string, next: string, keepToken?: string) {
+    await this.notDemo(userId);
     await this.checkPassword(userId, current);
     const hash = await hashPassword(next);
     await this.db.transaction(async (tx) => {
@@ -119,6 +134,7 @@ export class Accounts {
     });
   }
   async deleteAccount(userId: string, password: string) {
+    await this.notDemo(userId);
     await this.checkPassword(userId, password);
     await this.db.query("DELETE FROM users WHERE id=$1", [userId]); // everything the user owns goes with it
   }
